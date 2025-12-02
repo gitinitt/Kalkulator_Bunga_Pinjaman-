@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Pinjaman Multi-Bunga (IDR)</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7fafc;
+        }
+        .input-group input:focus, .input-group select:focus {
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.5);
+        }
+        /* Style for number input (removes spinner buttons for tenor/duration) */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-start justify-center p-4 sm:p-8">
+
+    <div class="w-full max-w-lg bg-white shadow-xl rounded-2xl p-6 sm:p-10 border border-gray-100 mt-10">
+        <h1 class="text-3xl font-bold text-gray-800 mb-6 text-center">Kalkulator Bunga Pinjaman Multi-Bunga (IDR)</h1>
+        <p class="text-gray-500 mb-8 text-center">Pilih jenis bunga dan durasi pinjaman untuk melihat perhitungannya secara real-time.</p>
+
+        <!-- Input Fields -->
+        <div id="calculator-inputs" class="space-y-6">
+            
+            <!-- Interest Type Selector -->
+            <div class="input-group">
+                <label for="interestType" class="block text-sm font-medium text-gray-700 mb-1">Jenis Bunga</label>
+                <select id="interestType"
+                        class="mt-1 block w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none bg-white transition duration-150 ease-in-out">
+                    <option value="flat">Datar (Flat)</option>
+                    <option value="effective">Efektif (Fixed/Amortisasi)</option>
+                    <option value="other">Lainnya (Menggunakan Metode Flat Sederhana)</option>
+                </select>
+            </div>
+
+            <!-- Loan Amount (Formatted Text Input) -->
+            <div class="input-group">
+                <label for="loanAmount" class="block text-sm font-medium text-gray-700 mb-1">Jumlah Pinjaman Awal (Rp)</label>
+                <input type="text" id="loanAmount" placeholder="Contoh: 50.000.000" value="50.000.000"
+                       class="mt-1 block w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none transition duration-150 ease-in-out">
+            </div>
+
+            <!-- Monthly Payment (Formatted Text Input) -->
+            <div class="input-group">
+                <label for="monthlyPayment" class="block text-sm font-medium text-gray-700 mb-1">Cicilan Bulanan Tetap (Rp)</label>
+                <input type="text" id="monthlyPayment" placeholder="Contoh: 1.000.000" value="1.000.000"
+                       class="mt-1 block w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none transition duration-150 ease-in-out">
+            </div>
+
+            <!-- Tenor Duration (TIDY LAYOUT) -->
+            <div class="input-group">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Durasi Pinjaman</label>
+                <div class="flex">
+                    <!-- Value Input -->
+                    <input type="number" id="tenorValue" placeholder="Jumlah" min="0" step="1" value="5"
+                        class="w-3/5 mt-1 block px-4 py-3 border border-gray-300 rounded-l-lg shadow-sm focus:outline-none transition duration-150 ease-in-out border-r-0">
+                    
+                    <!-- Unit Selector -->
+                    <select id="tenorUnit"
+                            class="w-2/5 mt-1 block px-4 py-3 border border-gray-300 rounded-r-lg shadow-sm focus:outline-none bg-white transition duration-150 ease-in-out">
+                        <option value="years">Tahun</option>
+                        <option value="months">Bulan</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Display -->
+        <div id="results" class="mt-8 pt-6 border-t border-gray-200 hidden">
+            <h2 class="text-xl font-bold text-gray-800 mb-4">Hasil Perhitungan</h2>
+
+            <!-- Interest Rate Results -->
+            <div class="grid grid-cols-2 gap-4 mb-4">
+                 <!-- Monthly Rate Card (Dynamic Label) -->
+                <div class="bg-purple-100 p-4 rounded-xl shadow-inner text-center">
+                    <span id="monthlyRateLabel" class="text-xs font-medium text-purple-700 block mb-1">Rata-rata Bunga Bulanan:</span>
+                    <span id="monthlyRate" class="text-xl font-extrabold text-purple-800">0.00%</span>
+                </div>
+                <!-- Annual Rate Card (Dynamic Label) -->
+                <div class="bg-red-100 p-4 rounded-xl shadow-inner text-center">
+                    <span id="annualRateLabel" class="text-xs font-medium text-red-700 block mb-1">Rata-rata Bunga Tahunan:</span>
+                    <span id="annualRate" class="text-xl font-extrabold text-red-800">0.00%</span>
+                </div>
+            </div>
+
+            <!-- Total Paid Card -->
+            <div class="bg-indigo-50 p-4 rounded-xl mb-4 flex justify-between items-center shadow-inner">
+                <span class="text-sm font-medium text-indigo-700">Total Jumlah Pembayaran:</span>
+                <span id="totalPaid" class="text-lg font-bold text-indigo-800"></span>
+            </div>
+
+            <!-- Total Interest Card (The Main Result) -->
+            <div class="bg-green-100 p-4 rounded-xl flex justify-between items-center shadow-md border-l-4 border-green-500">
+                <span class="text-sm font-medium text-green-800">Total Bunga yang Dibayarkan:</span>
+                <span id="totalInterest" class="text-2xl font-extrabold text-green-900"></span>
+            </div>
+
+            <!-- Message/Error Box -->
+            <div id="messageBox" class="text-center p-3 rounded-lg text-sm transition duration-300 ease-in-out mt-4 hidden" role="alert"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- Element and Utility Setup ---
+        const loanAmountInput = document.getElementById('loanAmount');
+        const monthlyPaymentInput = document.getElementById('monthlyPayment');
+        const tenorValueInput = document.getElementById('tenorValue'); 
+        const tenorUnitSelect = document.getElementById('tenorUnit');
+        const interestTypeSelect = document.getElementById('interestType'); 
+        
+        const resultsDiv = document.getElementById('results');
+        const totalPaidSpan = document.getElementById('totalPaid');
+        const totalInterestSpan = document.getElementById('totalInterest');
+        const monthlyRateSpan = document.getElementById('monthlyRate');
+        const annualRateSpan = document.getElementById('annualRate');
+        const monthlyRateLabel = document.getElementById('monthlyRateLabel'); 
+        const annualRateLabel = document.getElementById('annualRateLabel'); 
+        const messageBox = document.getElementById('messageBox');
+
+        // Helper function to format currency as Indonesian Rupiah (IDR)
+        const formatCurrency = (amount) => {
+            return new Intl.NumberFormat('id-ID', {
+                style: 'currency',
+                currency: 'IDR',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            }).format(amount);
+        };
+
+        // Helper function to format percentage
+        const formatPercent = (rate) => {
+            return new Intl.NumberFormat('en-US', {
+                style: 'percent',
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }).format(rate);
+        };
+
+        // Helper function to strip IDR formatting and convert to a clean number
+        const parseRupiahInput = (value) => {
+            if (!value) return 0;
+            // Remove all non-digit characters (including dots used for formatting)
+            const cleanValue = value.replace(/\D/g, ''); 
+            return parseFloat(cleanValue) || 0;
+        };
+        
+        // Function to display messages (instead of alert)
+        const displayMessage = (message, type = 'error') => {
+            messageBox.textContent = message;
+            messageBox.classList.remove('hidden', 'bg-red-100', 'text-red-700', 'bg-yellow-100', 'text-yellow-700', 'bg-blue-100', 'text-blue-700');
+            resultsDiv.classList.remove('hidden');
+
+            if (type === 'error') {
+                messageBox.classList.add('bg-red-100', 'text-red-700');
+            } else if (type === 'warning') {
+                messageBox.classList.add('bg-yellow-100', 'text-yellow-700');
+            } else {
+                messageBox.classList.add('bg-blue-100', 'text-blue-700');
+            }
+        };
+
+        // Function to clear message
+        const clearMessage = () => {
+            messageBox.classList.add('hidden');
+            messageBox.textContent = '';
+        };
+
+        // Function to format the input value with dots as thousands separators (IDR style)
+        const formatInput = (inputElement) => {
+            let value = inputElement.value.replace(/\D/g, ''); 
+            if (value) {
+                const number = parseInt(value, 10);
+                inputElement.value = number.toLocaleString('id-ID');
+            } else {
+                inputElement.value = '';
+            }
+        };
+
+        /**
+         * Iteratively calculates the monthly interest rate (r) using the amortization formula (Effective Rate).
+         */
+        const calculateEffectiveMonthlyRate = (P, A, n) => {
+            if (n === 0) return 0;
+            if (A * n < P) return NaN; 
+            if (A * n === P) return 0;
+            
+            let low = 0.0000001; 
+            let high = 1.0;     
+            const tolerance = 0.00000001;
+            let r = 0;
+
+            for (let i = 0; i < 100; i++) { 
+                r = (low + high) / 2;
+                
+                const powerFactor = Math.pow(1 + r, n);
+                // The monthly payment (A_calc) based on the assumed rate (r)
+                const A_calc = r === 0 ? P / n : P * (r * powerFactor) / (powerFactor - 1);
+                
+                const diff = A_calc - A;
+
+                if (Math.abs(diff) < tolerance) {
+                    return r;
+                }
+
+                if (diff < 0) {
+                    low = r; // Assumed rate is too low
+                } else {
+                    high = r; // Assumed rate is too high
+                }
+            }
+            return r; // Best approximation
+        };
+
+
+        // --- Main Calculation Logic ---
+        const calculateInterest = () => {
+            clearMessage();
+            
+            // 1. Get and validate inputs
+            const loanAmount = parseRupiahInput(loanAmountInput.value);
+            const monthlyPayment = parseRupiahInput(monthlyPaymentInput.value);
+            const tenorValue = parseInt(tenorValueInput.value || 0, 10);
+            const tenorUnit = tenorUnitSelect.value;
+            const interestType = interestTypeSelect.value; 
+
+            let tenorMonths = 0;
+            if (tenorUnit === 'years') {
+                tenorMonths = tenorValue * 12;
+            } else { // 'months'
+                tenorMonths = tenorValue;
+            }
+            
+            const defaults = { rate: formatPercent(0), currency: formatCurrency(0) };
+
+            // Reset rate display and labels
+            monthlyRateSpan.textContent = defaults.rate;
+            annualRateSpan.textContent = defaults.rate;
+            totalPaidSpan.textContent = defaults.currency;
+            totalInterestSpan.textContent = defaults.currency;
+            monthlyRateLabel.textContent = 'Rata-rata Bunga Bulanan:';
+            annualRateLabel.textContent = 'Rata-rata Bunga Tahunan:';
+
+
+            // Check for valid positive inputs
+            if (loanAmount <= 0 || monthlyPayment <= 0 || tenorValue <= 0 || tenorValue % 1 !== 0) {
+                if (loanAmount === 0 && monthlyPayment === 0 && tenorValue === 0) {
+                    resultsDiv.classList.add('hidden');
+                } else {
+                    displayMessage('Mohon masukkan semua nilai dengan angka positif dan valid.', 'error');
+                }
+                return;
+            }
+
+            resultsDiv.classList.remove('hidden');
+            
+            // Check for impossible scenario
+            if (monthlyPayment * tenorMonths < loanAmount) {
+                displayMessage(
+                    'Error: Cicilan bulanan terlalu kecil untuk melunasi pinjaman dalam durasi ini. Hasil suku bunga efektif tidak dapat dihitung.', 
+                    'error'
+                );
+                return;
+            }
+            
+            // 2. Perform Primary Calculation 
+            const totalPaid = monthlyPayment * tenorMonths;
+            const totalInterest = totalPaid - loanAmount;
+
+            // 3. Calculate Interest Rate based on selected Type
+            let calculatedMonthlyRate = 0;
+            let calculatedAnnualRate = 0;
+
+            if (totalInterest > 0) {
+                if (interestType === 'flat' || interestType === 'other') {
+                    // --- FLAT RATE / SIMPLE AVERAGE CALCULATION ---
+                    const totalInterestRatio = totalInterest / loanAmount;
+                    
+                    calculatedMonthlyRate = totalInterestRatio / tenorMonths;
+                    calculatedAnnualRate = calculatedMonthlyRate * 12;
+
+                    if (interestType === 'other') {
+                        displayMessage(
+                            'Perhatian: Karena Jenis Bunga adalah "Lainnya", perhitungan persentase menggunakan metode Bunga Flat sederhana.',
+                            'warning'
+                        );
+                    }
+                    
+                } else if (interestType === 'effective') {
+                    // --- EFFECTIVE RATE / APR CALCULATION ---
+                    monthlyRateLabel.textContent = 'Suku Bunga Efektif Bulanan:';
+                    annualRateLabel.textContent = 'Suku Bunga Efektif Tahunan (APR):';
+
+                    calculatedMonthlyRate = calculateEffectiveMonthlyRate(loanAmount, monthlyPayment, tenorMonths);
+                    calculatedAnnualRate = calculatedMonthlyRate * 12;
+                }
+            }
+            
+            
+            // 4. Display Results
+            totalPaidSpan.textContent = formatCurrency(totalPaid);
+            totalInterestSpan.textContent = formatCurrency(totalInterest);
+            monthlyRateSpan.textContent = formatPercent(calculatedMonthlyRate);
+            annualRateSpan.textContent = formatPercent(calculatedAnnualRate);
+            
+
+            // 5. Handle Edge Cases
+            if (totalInterest === 0) {
+                 displayMessage(
+                    `Catatan: Total bunga yang dibayarkan adalah nol. Ini mengimplikasikan suku bunga 0%.`,
+                    'warning'
+                );
+            }
+        };
+
+        // --- Setup Event Listeners ---
+        const setupAutoCalculation = () => {
+             // Nominal inputs (formatting and calculation)
+            [loanAmountInput, monthlyPaymentInput].forEach(input => {
+                input.addEventListener('input', () => {
+                    formatInput(input);
+                    calculateInterest();
+                });
+                input.addEventListener('blur', calculateInterest);
+            });
+
+             // Duration and interest type inputs (calculation only)
+            [tenorValueInput, tenorUnitSelect, interestTypeSelect].forEach(input => {
+                input.addEventListener('input', calculateInterest);
+                input.addEventListener('change', calculateInterest);
+            });
+        };
+
+
+        // Run setup and initial calculation on load
+        document.addEventListener('DOMContentLoaded', () => {
+            setupAutoCalculation();
+            
+            // Initial formatting for default values
+            formatInput(loanAmountInput);
+            formatInput(monthlyPaymentInput);
+
+            calculateInterest(); // Run once for default values
+        });
+
+    </script>
+</body>
+</html>
+
